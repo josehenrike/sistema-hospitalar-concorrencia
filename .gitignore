@@ -1,0 +1,14 @@
+# Bytecode compilado — não sobe pro git
+out/
+*.class
+
+# Arquivos de IDE
+.idea/
+*.iml
+.vscode/
+*.project
+*.classpath
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
