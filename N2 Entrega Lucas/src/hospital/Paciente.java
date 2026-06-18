@@ -3,8 +3,8 @@ package hospital;
 public class Paciente {
     private int id;
     private String nome;
-    private String estado; 
-    private int prioridade; 
+    private volatile String estado;
+    private int prioridade;
 
     public Paciente(int id, String nome, int prioridade) {
         this.id = id;

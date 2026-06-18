@@ -15,32 +15,37 @@ public class Farmacia implements Runnable {
         while (ciclos < 6) {
             simularPreparacaoLote(400, 800);
 
-            int estoqueAntes = RecursosHospitalar.estoqueMedicamentos;
             int loteReposicao = 10;
 
             RecursosHospitalar.registrarLog(
-                    "[FARMÁCIA] " + nomeFarmaceutico + " preparando lote de " + loteReposicao
-                            + " unidades. Estoque visto: " + estoqueAntes);
+                    "[FARMACIA] " + nomeFarmaceutico + " preparando lote de " + loteReposicao + " unidades.");
 
             simularPreparacaoLote(200, 500);
 
-            RecursosHospitalar.estoqueMedicamentos = estoqueAntes + loteReposicao;
-
-            RecursosHospitalar.registrarLog(
-                    "[FARMÁCIA] " + nomeFarmaceutico + " repôs estoque. Novo total: "
-                            + RecursosHospitalar.estoqueMedicamentos
-                            + " (pode estar incorreto por race condition!)");
+            RecursosHospitalar.lockMedicamentos.lock();
+            try {
+                RecursosHospitalar.estoqueMedicamentos += loteReposicao;
+                RecursosHospitalar.registrarLog(
+                        "[FARMACIA] " + nomeFarmaceutico + " repôs estoque. Novo total: "
+                                + RecursosHospitalar.estoqueMedicamentos);
+            } finally {
+                RecursosHospitalar.lockMedicamentos.unlock();
+            }
 
             double valorLote = loteReposicao * 25.50;
-            double receitaAtual = RecursosHospitalar.receitaTotal;
-            simularPreparacaoLote(50, 100);
-            RecursosHospitalar.receitaTotal = receitaAtual + valorLote;
+            RecursosHospitalar.lockReceita.lock();
+            try {
+                simularPreparacaoLote(50, 100);
+                RecursosHospitalar.receitaTotal += valorLote;
+            } finally {
+                RecursosHospitalar.lockReceita.unlock();
+            }
 
             ciclos++;
         }
 
         RecursosHospitalar.registrarLog(
-                "[FARMÁCIA] " + nomeFarmaceutico + " encerrou turno. Estoque final: "
+                "[FARMACIA] " + nomeFarmaceutico + " encerrou turno. Estoque final: "
                         + RecursosHospitalar.estoqueMedicamentos);
     }
 

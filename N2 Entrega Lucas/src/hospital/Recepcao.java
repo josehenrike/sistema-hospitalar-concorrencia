@@ -14,9 +14,7 @@ public class Recepcao implements Runnable {
     public void run() {
         for (int i = 0; i < quantidadePacientes; i++) {
 
-            int numProntuario = RecursosHospitalar.contadorProntuarios;
-            simularProcessamento(50, 150);
-            RecursosHospitalar.contadorProntuarios = numProntuario + 1;
+            int numProntuario = RecursosHospitalar.contadorProntuarios.getAndIncrement();
 
             String nomePaciente = nomeRecepcionista + "_Paciente_" + i;
             int prioridade = (int) (Math.random() * 3) + 1;
@@ -28,13 +26,17 @@ public class Recepcao implements Runnable {
             RecursosHospitalar.prontuarios.add(prontuario);
 
             RecursosHospitalar.registrarLog(
-                    "[RECEPÇÃO] " + nomeRecepcionista + " registrou prontuário #" + numProntuario
+                    "[RECEPCAO] " + nomeRecepcionista + " registrou prontuario #" + numProntuario
                             + " para " + nomePaciente + " (prioridade " + prioridade + ")");
 
             double taxa = 150.00;
-            double receitaAtual = RecursosHospitalar.receitaTotal;
-            simularProcessamento(10, 30);
-            RecursosHospitalar.receitaTotal = receitaAtual + taxa;
+            RecursosHospitalar.lockReceita.lock();
+            try {
+                simularProcessamento(10, 30);
+                RecursosHospitalar.receitaTotal += taxa;
+            } finally {
+                RecursosHospitalar.lockReceita.unlock();
+            }
         }
     }
 

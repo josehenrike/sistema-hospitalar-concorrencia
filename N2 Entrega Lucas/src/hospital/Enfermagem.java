@@ -16,45 +16,40 @@ public class Enfermagem implements Runnable {
             simularRonda(200, 500);
 
             RecursosHospitalar.registrarLog(
-                    "[ENFERMAGEM] " + nomeEnfermeira + " iniciando ronda de medicação...");
+                    "[ENFERMAGEM] " + nomeEnfermeira + " iniciando ronda de medicacao...");
 
-            if (RecursosHospitalar.estoqueMedicamentos > 0) {
-                RecursosHospitalar.registrarLog(
-                        "[ENFERMAGEM] " + nomeEnfermeira + " reservando medicamento... (estoque atual: "
-                                + RecursosHospitalar.estoqueMedicamentos + ")");
+            RecursosHospitalar.lockMedicamentos.lock();
+            try {
+                if (RecursosHospitalar.estoqueMedicamentos > 0) {
+                    RecursosHospitalar.registrarLog(
+                            "[ENFERMAGEM] " + nomeEnfermeira + " reservando medicamento... (estoque atual: "
+                                    + RecursosHospitalar.estoqueMedicamentos + ")");
 
-                simularRonda(100, 200);
+                    simularRonda(100, 200);
 
-                int estoqueAtual = RecursosHospitalar.estoqueMedicamentos;
-                RecursosHospitalar.estoqueMedicamentos = estoqueAtual - 3;
+                    RecursosHospitalar.estoqueMedicamentos -= 3;
 
-                RecursosHospitalar.registrarLog(
-                        "[ENFERMAGEM] " + nomeEnfermeira + " administrou medicamentos | Estoque restante: "
-                                + RecursosHospitalar.estoqueMedicamentos
-                                + (RecursosHospitalar.estoqueMedicamentos < 0
-                                        ? " *** NEGATIVO! BUG DE CONCORRÊNCIA! ***"
-                                        : ""));
-            } else {
-                RecursosHospitalar.registrarLog(
-                        "[ENFERMAGEM] " + nomeEnfermeira + " SEM ESTOQUE! Pacientes sem medicação!");
+                    RecursosHospitalar.registrarLog(
+                            "[ENFERMAGEM] " + nomeEnfermeira + " administrou medicamentos | Estoque restante: "
+                                    + RecursosHospitalar.estoqueMedicamentos);
+                } else {
+                    RecursosHospitalar.registrarLog(
+                            "[ENFERMAGEM] " + nomeEnfermeira + " SEM ESTOQUE! Pacientes sem medicacao!");
+                }
+            } finally {
+                RecursosHospitalar.lockMedicamentos.unlock();
             }
 
-            RecursosHospitalar.registrarLog(
-                    "[ENFERMAGEM] " + nomeEnfermeira + " aguardando médico liberar prontuário...");
             simularRonda(300, 600);
 
-            if (!RecursosHospitalar.prontuarios.isEmpty()) {
-                int idx = RecursosHospitalar.prontuarios.size() - 1;
-                try {
+            synchronized (RecursosHospitalar.prontuarios) {
+                if (!RecursosHospitalar.prontuarios.isEmpty()) {
+                    int idx = RecursosHospitalar.prontuarios.size() - 1;
                     String atualizacao = RecursosHospitalar.prontuarios.get(idx)
                             + " | Medicado por " + nomeEnfermeira;
                     RecursosHospitalar.prontuarios.set(idx, atualizacao);
                     RecursosHospitalar.registrarLog(
-                            "[ENFERMAGEM] " + nomeEnfermeira + " atualizou prontuário #" + idx);
-                } catch (IndexOutOfBoundsException e) {
-                    RecursosHospitalar.registrarLog(
-                            "[ENFERMAGEM] " + nomeEnfermeira
-                                    + " [ERRO CONCORRÊNCIA] Prontuário removido durante acesso!");
+                            "[ENFERMAGEM] " + nomeEnfermeira + " atualizou prontuario #" + idx);
                 }
             }
 
